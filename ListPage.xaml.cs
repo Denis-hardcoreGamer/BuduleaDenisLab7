@@ -1,9 +1,72 @@
+using BuduleaDenisLab7.Data;
+using BuduleaDenisLab7.Models;
+using SQLite;
+using System.Globalization;
+
 namespace BuduleaDenisLab7;
 
-public partial class ListPage : ContentPage
+public partial class ListPage : ContentPage, IQueryAttributable
 {
-	public ListPage()
-	{
-		InitializeComponent();
-	}
+    readonly ShoppingListDatabase database;
+
+    public ListPage(ShoppingListDatabase database)
+    {
+        InitializeComponent();
+        this.database = database;
+    }
+
+    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    {
+        if (query.TryGetValue("ShopList", out var value) && value is ShopList slist)
+            BindingContext = slist;
+        else
+            BindingContext = new ShopList();
+    }
+
+    async void OnSaveButtonClicked(object? sender, EventArgs e)
+    {
+        var slist = (ShopList)BindingContext;
+        if (string.IsNullOrWhiteSpace(slist.Description))
+        {
+            await DisplayAlertAsync("Date incomplete",
+                "Introduceți descrierea listei de cumpărături.", "OK");
+            return;
+        }
+        var input = budgetEntry.Text?.Trim().Replace(',', '.');
+
+        if (!decimal.TryParse(input, NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var budget) || budget <= 0)
+        {
+            await DisplayAlertAsync("Date incorecte",
+                "Bugetul trebuie să fie un număr pozitiv.", "OK");
+            return;
+        }
+
+        slist.Budget = budget;
+        slist.Date = DateTime.Now;
+        try
+        {
+            await database.SaveShopListAsync(slist);
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (SQLiteException)
+        {
+            await DisplayAlertAsync("Eroare",
+                "Există deja o listă cu această descriere.", "OK");
+        }
+    }
+
+    async void OnDeleteButtonClicked(object? sender, EventArgs e)
+    {
+        var slist = (ShopList)BindingContext;
+        if (slist.ID != 0)
+        {
+            bool confirm = await DisplayAlertAsync("Confirmare",
+                $"Ștergeți lista „{slist.Description}”?", "Da", "Nu");
+            if (!confirm)
+                return;
+            await database.DeleteShopListAsync(slist);
+        }
+        await Shell.Current.GoToAsync("..");
+    }
 }
