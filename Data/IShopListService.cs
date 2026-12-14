@@ -1,0 +1,12 @@
+﻿using BuduleaDenisLab7.Models;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace BuduleaDenisLab7.Data;
+public interface IShopListService
+{
+    Task<List<ShopList>> GetShopListsAsync();
+    Task SaveShopListAsync(ShopList slist);
+    Task DeleteShopListAsync(ShopList slist);
+}

@@ -5,31 +5,31 @@ namespace BuduleaDenisLab7;
 
 public partial class ListEntryPage : ContentPage
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListEntryPage(ShoppingListDatabase database)
+    public ListEntryPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
-
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadListsAsync();
-    }
-
-    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
-    {
-        await LoadListsAsync();
-    }
-
-    async Task LoadListsAsync()
-    {
-        var text = searchBar.Text;
-        collectionView.ItemsSource = string.IsNullOrWhiteSpace(text)
-            ? await database.GetShopListsAsync()
-            : await database.SearchShopListsAsync(text);
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            await DisplayAlertAsync("Fără conexiune",
+            "Verificați conexiunea la internet.", "OK");
+            return;
+        }
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+            $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
     }
 
     async void OnShopListAddedClicked(object? sender, EventArgs e)
